@@ -2,16 +2,18 @@
     class="group relative bg-slate-800/60 border border-slate-700 rounded-xl overflow-hidden flex flex-col hover:border-cyan-500/60 transition">
     <div
         class="aspect-video w-full bg-slate-900 flex items-center justify-center text-slate-600 text-xs font-mono relative">
-        <ng-container *ngIf="media.thumbnailPath; else noThumb">
-            <img
-                [src]="media.thumbnailPath"
-                [alt]="media.title"
-                class="w-full h-full object-cover group-hover:scale-[1.02] transition" />
+        <ng-container>
+            @let filePath = 'http://localhost:8080/api' + media.filePath;
+            <video
+                [src]="filePath"
+                class="w-full h-full object-cover group-hover:scale-[1.02] transition">
+                Your browser does not support the video tag.
+            </video>
         </ng-container>
-        <ng-template #noThumb>
-            <span class="opacity-60">{{ media.mediaType }} • {{ media.resolution
-                || '—' }}</span>
-        </ng-template>
+        <h1 class="text-7xl">
+            Test
+        </h1>
+
         <div
             *ngIf="media.mediaType === 'VIDEO'"
             class="absolute bottom-1 right-1 text-[10px] px-1.5 py-0.5 rounded bg-black/60 text-white font-medium">

@@ -12,7 +12,7 @@
             <img
                 [src]="productImage()"
                 [alt]="product().name"
-                class="w-full h-full object-cover transition-all duration-700 ease-out group-hover:scale-110 group-hover:rotate-[1deg]" />
+                class="w-full h-full object-contain transition-all duration-700 ease-out group-hover:scale-110 group-hover:rotate-[1deg]" />
 
             <!-- Gradient overlay for readability -->
             <div
@@ -21,8 +21,8 @@
             <!-- Condition Badge -->
             <div class="absolute top-3 left-3 flex gap-2">
                 <span [class]="conditionBadgeClass()"
-                    class="px-2 py-1 rounded-full text-[11px] tracking-wide font-semibold shadow-sm backdrop-blur-md bg-mint/10 border border-mint/30 text-mint">
-                    {{ formatCondition(product().condition) }}
+                    class="px-2 py-1 rounded-full text-[11px] tracking-wide font-semibold shadow-sm backdrop-blur-md bg-mint/10 text-black! border border-mint/30 text-mint">
+                    Used
                 </span>
                 <!-- Free Shipping Badge -->
                 @if (product().freeShipping) {

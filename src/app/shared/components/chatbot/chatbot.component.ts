@@ -38,6 +38,7 @@ export class ChatbotComponent implements OnInit, OnDestroy {
   typingTimeout: any;
   _PLATFORM_ID = inject(PLATFORM_ID);
   _ChatbotService = inject(ChatbotService);
+  token:string ='';
 
   ngOnInit(): void {
     // Load chat history from localStorage

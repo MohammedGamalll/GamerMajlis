@@ -204,7 +204,7 @@ export class MarketplaceService {
   }
 
   // Utility methods for components
-  formatPrice(price: number, currency = 'USD'): string {
+  formatPrice(price: number, currency = 'EGP'): string {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: currency,

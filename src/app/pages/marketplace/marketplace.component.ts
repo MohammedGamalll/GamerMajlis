@@ -1,7 +1,12 @@
 import { Component, OnInit, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import {
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import {
   Product,
@@ -10,6 +15,7 @@ import {
   ProductCondition,
   GAMING_CATEGORIES,
   GamingCategory,
+  CreateProductRequest,
 } from '../../core/interfaces/product.models';
 import { MarketplaceService } from '../../core/services/marketplace.service';
 import { ProductCardComponent } from '../../shared/components/product-card/product-card.component';
@@ -33,6 +39,34 @@ import { ProductCardComponent } from '../../shared/components/product-card/produ
         -webkit-box-orient: vertical;
         overflow: hidden;
       }
+
+      @keyframes fade-in {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      @keyframes scale-in {
+        from {
+          opacity: 0;
+          transform: scale(0.95);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .animate-fade-in {
+        animation: fade-in 0.2s ease-out;
+      }
+
+      .animate-scale-in {
+        animation: scale-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
     `,
   ],
 })
@@ -42,6 +76,12 @@ export class MarketplaceComponent implements OnInit {
 
   // Signals
   products = signal<Product[]>([]);
+  showAddProductForm = signal(false);
+  isSubmitting = signal(false);
+  selectedImages = signal<Array<{ file: File; preview: string }>>([]);
+
+  // Product Form
+  productForm!: FormGroup;
   // productList: Product[] = [
   //   {
   //     id: 101,
@@ -463,6 +503,7 @@ export class MarketplaceComponent implements OnInit {
   currentSort = signal('newest');
 
   ngOnInit() {
+    this.initializeProductForm();
     this.loadCategories();
     this.loadProducts();
 
@@ -470,6 +511,32 @@ export class MarketplaceComponent implements OnInit {
     this.filterForm.valueChanges.subscribe(() => {
       // Debounce search
       setTimeout(() => this.applyFilters(), 300);
+    });
+  }
+
+  private initializeProductForm() {
+    this.productForm = this.fb.group({
+      name: ['', Validators.required],
+      description: ['', Validators.required],
+      price: ['', [Validators.required, Validators.min(0)]],
+      currency: ['USD'],
+      category: ['', Validators.required],
+      subcategory: [''],
+      condition: ['', Validators.required],
+      conditionDescription: [''],
+      brand: [''],
+      model: [''],
+      quantityAvailable: [1, Validators.min(1)],
+      color: [''],
+      weight: [''],
+      dimensions: [''],
+      shippingMethod: ['STANDARD'],
+      shippingCost: [0],
+      freeShipping: [false],
+      estimatedDeliveryDays: [''],
+      returnPolicy: [''],
+      warrantyPeriodDays: [''],
+      warrantyDescription: [''],
     });
   }
 
@@ -787,5 +854,155 @@ export class MarketplaceComponent implements OnInit {
       default:
         return 'text-gray-300';
     }
+  }
+
+  // Add Product Form Methods
+  openAddProductForm() {
+    this.showAddProductForm.set(true);
+    this.productForm.reset({
+      currency: 'USD',
+      quantityAvailable: 1,
+      shippingMethod: 'STANDARD',
+      shippingCost: 0,
+      freeShipping: false,
+    });
+    this.selectedImages.set([]);
+  }
+
+  closeAddProductForm() {
+    this.showAddProductForm.set(false);
+    this.productForm.reset();
+    this.selectedImages.set([]);
+  }
+
+  onImagesSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (input.files) {
+      const files = Array.from(input.files);
+      const newImages: Array<{ file: File; preview: string }> = [];
+
+      files.forEach((file) => {
+        // Validate file type
+        if (!file.type.startsWith('image/')) {
+          console.error('Invalid file type:', file.name);
+          return;
+        }
+
+        // Validate file size (max 5MB)
+        if (file.size > 5 * 1024 * 1024) {
+          console.error('File too large:', file.name);
+          return;
+        }
+
+        // Create preview
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          newImages.push({
+            file: file,
+            preview: e.target?.result as string,
+          });
+
+          if (newImages.length === files.length) {
+            this.selectedImages.set([...this.selectedImages(), ...newImages]);
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+  }
+
+  removeImage(index: number) {
+    const images = [...this.selectedImages()];
+    images.splice(index, 1);
+    this.selectedImages.set(images);
+  }
+
+  async submitProduct() {
+    if (this.productForm.invalid) {
+      // Mark all fields as touched to show validation errors
+      Object.keys(this.productForm.controls).forEach((key) => {
+        this.productForm.get(key)?.markAsTouched();
+      });
+      return;
+    }
+
+    this.isSubmitting.set(true);
+
+    try {
+      const formValue = this.productForm.value;
+
+      // Prepare product data
+      const productData: CreateProductRequest = {
+        name: formValue.name,
+        description: formValue.description,
+        price: parseFloat(formValue.price),
+        currency: formValue.currency || 'USD',
+        category: formValue.category,
+        subcategory: formValue.subcategory || undefined,
+        condition: formValue.condition as ProductCondition,
+        conditionDescription: formValue.conditionDescription || undefined,
+        brand: formValue.brand || undefined,
+        model: formValue.model || undefined,
+        quantityAvailable: formValue.quantityAvailable || 1,
+        shippingMethod: formValue.shippingMethod || 'STANDARD',
+        shippingCost: parseFloat(formValue.shippingCost) || 0,
+        freeShipping: formValue.freeShipping || false,
+        estimatedDeliveryDays: formValue.estimatedDeliveryDays
+          ? parseInt(formValue.estimatedDeliveryDays)
+          : undefined,
+        dimensions: formValue.dimensions || undefined,
+        weight: formValue.weight ? parseFloat(formValue.weight) : undefined,
+        color: formValue.color || undefined,
+        returnPolicy: formValue.returnPolicy || undefined,
+        warrantyPeriodDays: formValue.warrantyPeriodDays
+          ? parseInt(formValue.warrantyPeriodDays)
+          : undefined,
+        warrantyDescription: formValue.warrantyDescription || undefined,
+      };
+
+      // Create product
+      this.marketplaceService.createProduct(productData).subscribe({
+        next: (response) => {
+          console.log('Product created successfully:', response);
+
+          // Upload images if any
+          if (this.selectedImages().length > 0 && response.product?.id) {
+            const imageFiles = this.selectedImages().map((img) => img.file);
+            this.marketplaceService
+              .uploadProductImages(response.product.id, imageFiles, true)
+              .subscribe({
+                next: (imageResponse) => {
+                  console.log('Images uploaded successfully:', imageResponse);
+                  this.handleProductCreationSuccess();
+                },
+                error: (error) => {
+                  console.error('Error uploading images:', error);
+                  // Still show success for product creation
+                  this.handleProductCreationSuccess();
+                },
+              });
+          } else {
+            this.handleProductCreationSuccess();
+          }
+        },
+        error: (error) => {
+          console.error('Error creating product:', error);
+          this.isSubmitting.set(false);
+          alert('Failed to create product. Please try again.');
+        },
+      });
+    } catch (error) {
+      console.error('Error submitting product:', error);
+      this.isSubmitting.set(false);
+      alert('An error occurred. Please try again.');
+    }
+  }
+
+  private handleProductCreationSuccess() {
+    this.isSubmitting.set(false);
+    this.closeAddProductForm();
+    alert('Product created successfully!');
+    // Reload products to show the new one
+    this.loadProducts();
   }
 }

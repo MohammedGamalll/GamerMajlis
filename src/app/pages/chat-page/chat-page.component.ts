@@ -49,6 +49,7 @@ export class ChatPageComponent implements OnInit, OnDestroy {
   showOnlineUsers = signal(false);
   showCreateRoomModal = signal(false);
   showNewMessageModal = signal(false);
+  showJoinRoomModal = signal(false);
   searchQuery = signal('');
   roomFilter = signal<'ALL' | 'GROUP' | 'DIRECT_MESSAGE'>('ALL');
   messageText = signal('');
@@ -58,6 +59,8 @@ export class ChatPageComponent implements OnInit, OnDestroy {
   showEmojiPicker = signal(false);
   isCreatingRoom = signal(false);
   isCreatingDM = signal(false);
+  isJoiningRoom = signal(false);
+  joinRoomId = signal('');
   private typingTimeout: any;
   private notificationPermission: NotificationPermission = 'default';
 
@@ -542,8 +545,7 @@ export class ChatPageComponent implements OnInit, OnDestroy {
           console.log('✅ Room created:', response);
           this.isCreatingRoom.set(false);
           this.toggleCreateRoomModal();
-          // Reload rooms
-          this.chatService.getUserChatRooms().subscribe();
+          // Note: No need to manually reload rooms - auto-join in createChatRoom already refreshes the list
           // Select the new room
           if (response.chatRoom) {
             this.selectRoom(response.chatRoom);
@@ -624,5 +626,73 @@ export class ChatPageComponent implements OnInit, OnDestroy {
   // Translation helper
   t(key: string): string {
     return this.translate.instant(key);
+  }
+
+  // Join Room Modal
+  toggleJoinRoomModal() {
+    this.showJoinRoomModal.update((v) => !v);
+    if (!this.showJoinRoomModal()) {
+      this.joinRoomId.set('');
+    }
+  }
+
+  joinRoomById() {
+    const roomId = parseInt(this.joinRoomId(), 10);
+
+    if (!roomId || isNaN(roomId)) {
+      alert('Please enter a valid room ID');
+      return;
+    }
+
+    if (this.isJoiningRoom()) {
+      console.log(
+        '⚠️ Room join already in progress, ignoring duplicate request'
+      );
+      return;
+    }
+
+    this.isJoiningRoom.set(true);
+
+    this.chatService.joinChatRoom(roomId).subscribe({
+      next: (response) => {
+        console.log('✅ Successfully joined room:', response);
+        this.isJoiningRoom.set(false);
+        this.toggleJoinRoomModal();
+
+        // Find and select the joined room
+        const joinedRoom = this.chatService
+          .rooms()
+          .find((r) => r.id === roomId);
+        if (joinedRoom) {
+          this.selectRoom(joinedRoom);
+        }
+      },
+      error: (err) => {
+        console.error('❌ Failed to join room:', err);
+        this.isJoiningRoom.set(false);
+        alert('Failed to join room. Please check the room ID and try again.');
+      },
+    });
+  }
+
+  // Leave current room
+  leaveCurrentRoom() {
+    const room = this.selectedRoom();
+    if (!room) return;
+
+    if (!confirm(`Are you sure you want to leave ${room.name}?`)) {
+      return;
+    }
+
+    this.chatService.leaveChatRoom(room.id).subscribe({
+      next: () => {
+        console.log('✅ Successfully left room');
+        this.selectedRoom.set(undefined);
+      },
+      error: (err) => {
+        console.error('❌ Failed to leave room:', err);
+        alert('Failed to leave room. Please try again.');
+      },
+    });
   }
 }

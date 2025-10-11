@@ -26,13 +26,13 @@
             <!-- Content Type Filters -->
             <div class="flex justify-center mb-8">
                 <div
-                    class="relative flex p-1 bg-slate-900/50 border border-slate-700/60 rounded-xl backdrop-blur-sm">
+                    class="relative flex p-1 bg-slate-900/50 border border-slate-700/60 rounded-xl backdrop-blur-sm px-5">
                     <ng-container *ngFor="let t of tabs; trackBy: trackTab">
                         <button type="button" (click)="toggleFilter(t.key)"
                             [attr.aria-selected]="isFilterActive(t.key) ? 'true' : 'false'"
                             [attr.id]="'filter-' + t.key"
                             class="relative flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint/60 border-0"
-                            [class.text-slate-900]="isFilterActive(t.key)"
+                            [class.text-white]="isFilterActive(t.key)"
                             [class.text-slate-400]="!isFilterActive(t.key)"
                             [class.hover:text-slate-300]="!isFilterActive(t.key)"
                             role="button">
@@ -212,14 +212,16 @@
 
                         <!-- Real Media Content -->
                         <div class="relative overflow-hidden">
+                            @let mediaUrl = 'http://localhost:8080/api' +
+                            getMediaData(item).filePath;
                             <!-- Video Content -->
                             <video
                                 *ngIf="getMediaData(item).mediaType === 'VIDEO' && getMediaData(item).filePath"
                                 class="w-full max-h-96 object-cover"
                                 controls
                                 preload="metadata"
-                                [poster]="getMediaData(item).thumbnailPath">
-                                <source [src]="getMediaData(item).filePath"
+                                [poster]="mediaUrl">
+                                <source [src]="mediaUrl"
                                     type="video/mp4">
                                 Your browser does not support the video tag.
                             </video>
@@ -227,7 +229,7 @@
                             <!-- Image Content -->
                             <img
                                 *ngIf="getMediaData(item).mediaType === 'IMAGE' && getMediaData(item).filePath"
-                                [src]="getMediaData(item).filePath"
+                                [src]="mediaUrl"
                                 [alt]="item.data.title"
                                 class="w-full max-h-96 object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                                 loading="lazy" />
