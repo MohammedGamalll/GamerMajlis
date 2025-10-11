@@ -187,19 +187,20 @@ export class EventsComponent implements OnInit, OnDestroy {
       params.competitive = formValue.competitive;
     if (formValue.freeEvents !== '') params.freeEvents = formValue.freeEvents;
 
-    // Handle view-based filtering
+    // Categorize events based on start and end dates only
     const view = this.activeView();
+    const now = new Date();
 
     if (view === 'upcoming') {
-      // Future events only
-      params.upcoming = true;
+      // Events that start in the future
+      params.startDate = now.toISOString();
     } else if (view === 'ongoing') {
-      // Events that are currently happening (user's registered events)
-      params.myEvents = true;
-      params.upcoming = true; // Only show upcoming/ongoing events
+      // Events that have started but not yet ended
+      params.startDate = '';
+      params.endDate = now.toISOString();
     } else if (view === 'past') {
-      // Past events only
-      params.upcoming = false;
+      // Events that have ended
+      params.endDate = now.toISOString();
     }
 
     return params;
@@ -211,6 +212,7 @@ export class EventsComponent implements OnInit, OnDestroy {
   }
 
   onViewChange(view: 'upcoming' | 'ongoing' | 'past'): void {
+    console.log('Switching to view:', view);
     this.activeView.set(view);
     this.currentPage.set(0);
 
@@ -346,7 +348,21 @@ export class EventsComponent implements OnInit, OnDestroy {
   }
 
   getDisplayedEvents(): EventCardData[] {
-    return this.events();
+    const now = new Date();
+    const view = this.activeView();
+    return this.events().filter((event) => {
+      const start = new Date(event.startDateTime);
+      // EventCardData does not have endDateTime, so treat event as single-date if missing
+      if (view === 'upcoming') {
+        return start > now;
+      } else if (view === 'ongoing') {
+        // Ongoing: started but not in past (single-day events are ongoing only on the day)
+        return start.toDateString() === now.toDateString();
+      } else if (view === 'past') {
+        return start < now && start.toDateString() !== now.toDateString();
+      }
+      return true;
+    });
   }
 
   trackByEventId(index: number, event: EventCardData): number {

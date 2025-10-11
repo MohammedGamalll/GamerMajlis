@@ -36,7 +36,6 @@
                     </div>
                     <input
                         type="text"
-                        formControlName="query"
                         [placeholder]="'EVENTS.SEARCH.PLACEHOLDER' | translate"
                         class="w-full pl-12 pr-4 py-3 bg-slate-800/80 border border-slate-700/50 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-mint-400/50 focus:border-mint-400 transition-all">
                 </div>
@@ -114,27 +113,6 @@
 
             <!-- Results Summary - Compact -->
             <div class="flex justify-between items-center mb-4">
-                <div class="text-slate-400 text-sm">
-                    <span *ngIf="activeView() === 'upcoming'">
-                        {{ totalElements() }} {{ totalElements() !== 1 ?
-                        ('EVENTS.RESULTS.UPCOMING_COUNT_PLURAL' | translate) :
-                        ('EVENTS.RESULTS.UPCOMING_COUNT' | translate) }}
-                    </span>
-                    <span *ngIf="activeView() === 'ongoing'">
-                        {{ totalElements() }} {{ totalElements() !== 1 ?
-                        ('EVENTS.RESULTS.ONGOING_COUNT_PLURAL' | translate) :
-                        ('EVENTS.RESULTS.ONGOING_COUNT' | translate) }}
-                    </span>
-                    <span *ngIf="activeView() === 'past'">
-                        {{ totalElements() }} {{ totalElements() !== 1 ?
-                        ('EVENTS.RESULTS.PAST_COUNT_PLURAL' | translate) :
-                        ('EVENTS.RESULTS.PAST_COUNT' | translate) }}
-                    </span>
-                    <span *ngIf="totalElements() > 0 && totalPages() > 1"> •
-                        {{ 'EVENTS.RESULTS.PAGE_OF' | translate }} {{
-                        currentPage() + 1 }}/{{ totalPages() }}
-                    </span>
-                </div>
 
                 <div *ngIf="loading()"
                     class="flex items-center space-x-2 text-mint-400">
